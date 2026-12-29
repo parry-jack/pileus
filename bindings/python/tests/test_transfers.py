@@ -406,7 +406,7 @@ def test_a_file_that_changes_on_its_way(fake, personal, tmp_path):
     def progress(done, total):
         with path.open("r+b") as file:
             file.seek(-1, os.SEEK_END)
-            file.write(b"?")
+            file.write(bytes([BIG[-1] ^ 1]))  # BIG is random, so a fixed byte could be the same
 
     with pytest.raises(ValueError, match="expected fingerprint"):
         personal.attach_raw(photo_id, path, width=1, height=1, progress=progress)
