@@ -1,0 +1,36 @@
+# Keeps a pull request open with the next version and its changelog, derived from the titles of merged pull requests.
+# Merging it doesn't publish anything: see release.yml.
+#
+# The rulesets prevent this workflow from writing to main or to tags.
+name: Prepare the next release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the branch release/next
+      pull-requests: write # open and update the pull request
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 ci/tool.py git-cliff
+      - run: python3 ci/next_release.py
+      - run: ci/offer-release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

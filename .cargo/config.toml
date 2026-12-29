@@ -1,0 +1,3 @@
+# Python loads the package without linking. Without this, `cargo build` looks for libpython.
+[env]
+PYO3_BUILD_EXTENSION_MODULE = "1"

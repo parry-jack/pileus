@@ -1,0 +1,27 @@
+[package]
+name = "pileus-python"
+description = "The Python package pileus"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+# An extension module can't link to Python for Rust tests. It is tested with pytest.
+test = false
+doctest = false
+
+[dependencies]
+bytes.workspace = true
+futures-util.workspace = true
+pileus.workspace = true
+jiff.workspace = true
+pyo3.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/parry-jack/pileus/security/advisories/new
+    about: Report it privately to the maintainers.
+  - name: Questions
+    url: https://parry-jack.github.io/pileus/
+    about: Read the documentation, including the meaning of each error.

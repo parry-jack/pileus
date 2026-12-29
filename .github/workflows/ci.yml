@@ -1,0 +1,310 @@
+# All checks for a change. The ruleset requires only `passed`, which depends on all other jobs.
+#
+# A pull request only runs the jobs that its files can affect, see ci/changes.py. Everything runs on main and if the
+# workflow is started by hand.
+#
+# Rules for workflows: only the permissions a job needs, no secrets, only actions from ci/actions.txt and tools from
+# ci/tools.txt, no caches (they could be used to tamper with builds), and no untrusted input in scripts.
+#
+# In a private repository, where minutes cost money, a push to main starts nothing: the ruleset only lets a pull request
+# in that is up to date with main, so the same content has already passed. Start it by hand if you need it.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  UV_LOCKED: "1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: Affected jobs
+    if: github.event_name != 'push' || !github.event.repository.private
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      jobs: ${{ steps.affected.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # GitHub's merge of the pull request, and its first parent, which is main
+      - id: affected
+        run: python3 ci/changes.py ${BASE:+"$BASE"} | tee -a "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+
+  style:
+    name: Style and types
+    needs: changes
+    if: contains(needs.changes.outputs.jobs, ',style,')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ci/tool.py uv
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Rust documentation
+        run: cargo doc --workspace --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - name: Python package
+        working-directory: bindings/python
+        run: |
+          uv sync --no-install-project --group test --group lint --group build
+          uv run --no-sync maturin develop --locked
+          uv run --no-sync ruff format --check . ../../ci
+          uv run --no-sync ruff check . ../../ci
+          uv run --no-sync mypy python tests/typical_use.py
+          uv run --no-sync pyright
+          uv run --no-sync python -m mypy.stubtest pileus._core
+      - name: CI scripts
+        run: python3 -m unittest discover -s ci -v
+
+  workflows:
+    name: Workflows
+    needs: changes
+    if: contains(needs.changes.outputs.jobs, ',workflows,')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ci/tool.py actionlint zizmor shellcheck
+      - run: python3 ci/actions.py
+      - run: shellcheck ci/*.sh
+      - run: actionlint -config-file .github/actionlint.yaml .github/workflows/*.yml
+      - run: zizmor --offline --persona=pedantic .github
+
+  dependencies:
+    name: Dependencies
+    needs: changes
+    if: contains(needs.changes.outputs.jobs, ',dependencies,')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ci/tool.py uv cargo-deny
+      - name: Rust vulnerabilities, licences and sources
+        run: cargo-deny --all-features --locked check
+      - name: Python vulnerabilities
+        working-directory: bindings/python
+        run: uv audit
+
+  rust:
+    name: Rust on ${{ matrix.on }}
+    needs: changes
+    if: contains(needs.changes.outputs.jobs, ',rust,')
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [ubuntu-26.04-arm, macos-26, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo test --workspace --locked
+
+  python:
+    name: Python ${{ matrix.python }} on ${{ matrix.on }}
+    needs: changes
+    if: contains(needs.changes.outputs.jobs, ',python,')
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [ubuntu-26.04]
+        python: ["3.12", "3.13", "3.14", "3.15"]
+        include:
+          - { on: ubuntu-26.04-arm, python: "3.14" }
+          - { on: macos-26, python: "3.12" }
+          - { on: macos-26, python: "3.15" }
+          - { on: windows-2025, python: "3.12" }
+          - { on: windows-2025, python: "3.15" }
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ci/tool.py uv
+      - working-directory: bindings/python
+        run: |
+          uv sync --no-install-project --group test --group build
+          uv run --no-sync maturin develop --locked
+          uv run --no-sync pytest
+
+  # Coverage of Rust code includes the Python tests.
+  coverage:
+    name: Tests and coverage
+    needs: changes
+    if: contains(needs.changes.outputs.jobs, ',coverage,')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ci/tool.py uv cargo-llvm-cov
+      - run: rustup component add llvm-tools
+      - run: ci/coverage.sh report
+      - name: Summary
+        run: cat report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report
+          path: report
+          if-no-files-found: error
+          retention-days: 30
+
+  packages:
+    name: Packages
+    needs: changes
+    if: contains(needs.changes.outputs.jobs, ',packages,')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ci/tool.py uv cargo-about
+      - run: ci/build.sh source dist
+      - run: ci/build.sh licences
+      - run: ci/build.sh wheel dist
+      - run: python3 ci/packages.py dist
+
+  semver:
+    name: Semantic versioning
+    needs: changes
+    if: contains(needs.changes.outputs.jobs, ',semver,')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: python3 ci/tool.py uv cargo-semver-checks git-cliff
+      - run: ci/semver.sh
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+
+  # Uses the coverage report if there is one.
+  site:
+    name: Documentation
+    needs: [changes, coverage]
+    if: ${{ !cancelled() && contains(needs.changes.outputs.jobs, ',site,') && needs.coverage.result != 'failure' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read # download the coverage report
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ci/tool.py uv
+      - if: needs.coverage.result == 'success'
+        run: gh run download "$GITHUB_RUN_ID" --name report --dir report
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: if [ -d report ]; then ci/site.sh report; else ci/site.sh; fi
+      - name: Create the archive for GitHub Pages
+        run: tar --create --file "$RUNNER_TEMP/artifact.tar" --directory site --owner=0 --group=0 .
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          if-no-files-found: error
+          retention-days: 7
+
+  passed:
+    name: passed
+    if: always() && (github.event_name != 'push' || !github.event.repository.private)
+    needs: [changes, style, workflows, dependencies, rust, python, coverage, packages, semver, site]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: All affected jobs passed
+        run: |
+          jq --exit-status '
+            .changes.outputs.jobs as $affected
+            | to_entries
+            | all(.key as $job | .value.result == "success"
+                or (.value.result == "skipped" and $job != "changes" and ($affected | contains(",\($job),") | not)))
+          ' <<< "$JOBS"
+        env:
+          JOBS: ${{ toJSON(needs) }}
+
+  # GitHub Pages sites are public even if the repository is private, so a private repository publishes none.
+  publish-site:
+    name: Publish documentation
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.repository.private
+    needs: [site, passed]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # check out the script
+      pages: write # publish the site
+      id-token: write # prove the site's origin to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.address }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: publish
+        run: ci/publish-site.sh "$ARTIFACT"
+        env:
+          ARTIFACT: ${{ needs.site.outputs.artifact }}
+          GH_TOKEN: ${{ github.token }}

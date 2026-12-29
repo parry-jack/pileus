@@ -1,0 +1,63 @@
+# Catches problems that arise without a change here: new vulnerabilities, moved release tags of actions, a new Rust
+# version.
+name: Weekly
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: weekly
+  cancel-in-progress: true
+
+jobs:
+  vulnerabilities:
+    name: Vulnerabilities
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ci/tool.py uv cargo-deny zizmor
+      - run: cargo-deny --all-features --locked check
+      - run: uv audit --locked
+        working-directory: bindings/python
+      - name: Actions are unchanged since their review
+        run: python3 ci/actions.py --fetch
+      - run: zizmor --persona=pedantic .github
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  newest-rust:
+    name: Latest Rust
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component clippy
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  lowest-versions:
+    name: Lowest dependency versions
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ci/lowest.sh

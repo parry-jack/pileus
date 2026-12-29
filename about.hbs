@@ -1,0 +1,16 @@
+The compiled part of this package contains the following third-party software.
+
+{{#each overview}}
+{{{name}}}: {{count}}
+{{/each}}
+{{#each licenses}}
+
+================================================================================
+{{{name}}}, for
+{{#each used_by}}
+  {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}}, {{{crate.repository}}}{{/if}}
+{{/each}}
+================================================================================
+
+{{{text}}}
+{{/each}}

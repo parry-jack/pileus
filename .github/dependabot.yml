@@ -1,0 +1,25 @@
+# See "Dependencies" in CONTRIBUTING.md.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: monthly }
+    # Compromised releases are usually noticed within days. Security updates ignore this delay.
+    cooldown: { default-days: 10 }
+    commit-message: { prefix: build }
+    groups:
+      # These depend on each other's traits and must be updated together.
+      hashes: { patterns: [sha1, sha2, pbkdf2] }
+      cargo: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: uv
+    directory: /bindings/python
+    schedule: { interval: monthly }
+    cooldown: { default-days: 10 }
+    commit-message: { prefix: build }
+    groups:
+      python: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 10 }
+    commit-message: { prefix: ci }

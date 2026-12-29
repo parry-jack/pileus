@@ -1,0 +1,106 @@
+[build-system]
+requires = ["maturin>=1.9.4,<2"]
+build-backend = "maturin"
+
+[project]
+name = "pileus"
+description = "A client for iCloud Photos: read libraries and changes, download, upload, and attach RAW files"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "LGPL-3.0-or-later"
+authors = [{ name = "The Pileus authors" }]
+# The files are symbolic links to those of the workspace.
+license-files = ["COPYING", "COPYING.LESSER", "THIRD_PARTY.md", "licenses/*.txt"]
+dynamic = ["version"]
+keywords = ["icloud", "photos", "raw", "backup"]
+# PyPI rejects packages with "Private :: Do Not Upload". Remove it for the first release, see RELEASING.md.
+classifiers = [
+    "Private :: Do Not Upload",
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Rust",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: System :: Archiving :: Mirroring",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Documentation = "https://parry-jack.github.io/pileus/"
+Source = "https://github.com/parry-jack/pileus"
+Changelog = "https://parry-jack.github.io/pileus/changelog/"
+Issues = "https://github.com/parry-jack/pileus/issues"
+
+[project.optional-dependencies]
+security-key = ["fido2>=2.2,<3"]
+
+[dependency-groups]
+test = ["pytest>=8.4,<10", "pytest-cov>=7", "fido2>=2.2,<3", "tzdata; sys_platform == 'win32'"]
+lint = ["mypy>=1.18", "pyright>=1.1.400", "ruff>=0.14"]
+build = ["maturin>=1.9.4,<2", "ziglang>=0.15; sys_platform == 'linux'"]
+# Pinned: Zensical is still changing between versions.
+docs = ["zensical==0.1.7", "mkdocstrings>=1", "mkdocstrings-python>=2", "griffe>=2"]
+
+[tool.uv]
+default-groups = []
+# Compromised releases are usually noticed within days.
+exclude-newer = "7 days"
+
+[tool.maturin]
+python-source = "python"
+module-name = "pileus._core"
+exclude = [
+    "**/__pycache__/**",
+    # The tests need `fake-icloud` and the documentation from the repository.
+    { path = "tests/**", format = "sdist" },
+    # The licences of compiled dependencies, which a source package doesn't contain.
+    { path = "**/rust-crates.txt", format = "sdist" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "--import-mode=importlib"]
+filterwarnings = ["error"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+
+[tool.pyright]
+include = ["python", "tests/typical_use.py"]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+# Modules of this package may use each other's private names.
+reportPrivateUsage = false
+# The compiled module has only a stub.
+reportMissingModuleSource = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["python", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "A", "ANN", "ARG", "B", "BLE", "C4", "D", "DTZ", "E", "F", "FURB", "I", "ISC", "N", "PERF", "PIE", "PL", "PT",
+    "PYI", "RET", "RSE", "RUF", "S", "SIM", "SLOT", "T20", "TC", "TID", "TRY", "UP", "W",
+]
+ignore = [
+    "D105",   # Magic methods need no docstring.
+    "D107",   # Constructors are documented in their class.
+    "D203", "D213",
+    "PLR0913", # Most arguments are keyword-only.
+    "TRY003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "ARG", "D", "PLR0917", "PLR2004", "PLC0415", "PT011", "PT012", "PT017", "S", "T20"]
+"tests/typical_use.py" = ["F841", "INP001"]

@@ -1,0 +1,63 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "bindings/python"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93"
+license = "LGPL-3.0-or-later"
+repository = "https://github.com/parry-jack/pileus"
+homepage = "https://parry-jack.github.io/pileus/"
+# Prevents publishing until the first release. See RELEASING.md.
+publish = false
+
+# The lowest versions that pass all tests. See `ci/lowest.sh`.
+[workspace.dependencies]
+pileus = { path = "crates/pileus" }
+fake-icloud = { path = "crates/fake-icloud" }
+
+axum = "0.8"
+# The default features include a SIMD engine with unsafe code.
+base64 = { version = "0.23", default-features = false, features = ["std"] }
+bytes = "1.7"
+crypto-bigint = { version = "0.7", default-features = false, features = ["zeroize"] }
+futures-core = "0.3.31"
+futures-util = { version = "0.3.31", default-features = false, features = ["std"] }
+getrandom = "0.4"
+jiff = { version = "1.1", features = ["serde"] }
+num-bigint = "0.5"
+pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
+pyo3 = { version = "0.30", features = ["abi3-py312"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+rpassword = "8"
+serde = { version = "1.0.221", features = ["derive"] }
+serde_json = "1.0.140"
+sha1 = "0.11"
+sha2 = "0.11"
+tempfile = "3.10"
+tokio = { version = "1.44", features = ["fs", "io-util", "rt", "sync", "time"] }
+tokio-util = { version = "0.7.13", features = ["io"] }
+tracing = "0.1.40"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
+url = "2.5"
+uuid = { version = "1.10", features = ["v4"] }
+zeroize = "1.8"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+unreachable_pub = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "symbols"
+
+[profile.dev]
+debug = "line-tables-only"
+
+# Unoptimized hashing makes the tests slow.
+[profile.dev.package."*"]
+opt-level = 2

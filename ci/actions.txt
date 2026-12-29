@@ -1,0 +1,10 @@
+# The actions that workflows may use, pinned by commit. Enforced by ci/actions.py.
+#
+# Each version was reviewed on the date in the last column as described in CONTRIBUTING.md, including a rebuild that matched
+# the published compiled file.
+#
+# action version commit sha256-of-its-files checked
+actions/checkout v7.0.1 3d3c42e5aac5ba805825da76410c181273ba90b1 a74051441619e09ea4d71359293e0a651b625f54236f8385955437d52f529b75 2026-12-29
+actions/upload-artifact v7.0.2 cf430e030ddbb5b0abf93d22962f4752f3646cd9 d96d59df24928f435e5bb786cd9bf16cce1a38be04d896512672715f5076f680 2026-12-29
+actions/attest v4.2.2 1e69f48acb82d1966a394da916b4c1698aa569d6 d36c5e1a74ee87d2b52eccef6be86259d3084851b6a889da1921478455f1c8c0 2026-12-29
+rust-lang/crates-io-auth-action v1.0.6 3268eb413133e2960fa4ae0e963ca76380c54cd9 039d14cb4606189138ad56c830e5445d5b66cd810c602a301fe80f449301151d 2026-12-29

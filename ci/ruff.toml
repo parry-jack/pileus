@@ -1,0 +1,5 @@
+extend = "../bindings/python/pyproject.toml"
+src = ["."]
+
+[lint]
+extend-ignore = ["ANN", "D", "E501", "INP001", "PT", "PLR2004", "S101", "S310", "S314", "S603", "S607", "T201"]

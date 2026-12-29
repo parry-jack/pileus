@@ -1,0 +1,42 @@
+name: Test result
+description: You tried something that is listed as untested with Apple, and it worked or failed
+labels: [documentation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never include a session, a password, a code, a phone number, or file names and contents of your photos.** Issues are public.
+        [What is still untested](https://github.com/parry-jack/pileus/blob/main/DESIGN.md#tested-with-a-real-account)
+  - type: dropdown
+    id: what
+    attributes:
+      label: What did you try?
+      multiple: true
+      options:
+        - Signing in with a code from a device
+        - Signing in with a code from a text message
+        - Signing in with a security key that has a PIN
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Did it work?
+      description: If not, include the full error. If you tried something else, describe it here.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pileus version, and Python or Rust
+      placeholder: 0.1.0, Python
+    validations:
+      required: true
+  - type: checkboxes
+    id: nothing-private
+    attributes:
+      label: Privacy
+      options:
+        - label: This report contains no data from my account or anyone else's.
+          required: true

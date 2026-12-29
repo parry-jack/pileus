@@ -1,0 +1,223 @@
+# Publishes a release. Started by a signed version tag such as v0.2.0. Everything is built and tested first, then a
+# maintainer must approve the environment `release`. PyPI and crates.io use trusted publishing, so there are no stored
+# credentials.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  UV_LOCKED: "1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: Check the tag
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # check that CI passed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check signature, version, branch and CI result
+        run: python3 ci/check_release.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  source:
+    name: Source packages
+    needs: check
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ci/tool.py uv cargo-about
+      - run: ci/build.sh source dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-source
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+      - name: Licences of compiled dependencies
+        run: ci/build.sh licences
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: licences
+          path: licenses/rust-crates.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  wheel:
+    name: Wheel for ${{ matrix.for }}
+    needs: source
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read # download the licences
+    strategy:
+      matrix:
+        include:
+          - { for: linux-x86_64, on: ubuntu-26.04 }
+          - { for: linux-aarch64, on: ubuntu-26.04-arm }
+          - { for: macos-aarch64, on: macos-26 }
+          - { for: macos-x86_64, on: macos-26-intel }
+          - { for: windows-x86_64, on: windows-2025 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh run download "$GITHUB_RUN_ID" --name licences --dir licenses
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python3 ci/tool.py uv
+      - run: ci/build.sh wheel dist
+      - name: Test the wheel with the oldest and newest Python
+        run: |
+          ci/test-wheel.sh dist 3.12
+          ci/test-wheel.sh dist 3.15
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.for }}
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  look:
+    name: Check the packages
+    needs: [source, wheel]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # to fetch what was built
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh run download "$GITHUB_RUN_ID" --pattern 'dist-*' --dir parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: mkdir dist && mv parts/*/* dist
+      - run: python3 ci/packages.py dist --all
+      - run: sha256sum -- * | tee SHA256SUMS
+        working-directory: dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: dist
+          if-no-files-found: error
+          retention-days: 30
+
+  # The jobs below wait for approval of the environment `release`. One approval covers all of them.
+  attest:
+    name: Attest the build
+    needs: look
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      actions: read # to fetch what was built
+      attestations: write # store the attestation
+      id-token: write # sign as this workflow
+    steps:
+      - run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name release --dir dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+
+  crates-io:
+    name: Publish on crates.io
+    needs: [look, attest]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      actions: read # to fetch what was built
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: crates-io
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - run: gh run download "$GITHUB_RUN_ID" --name release --dir dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: ci/publish-crate.sh dist
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token }}
+
+  pypi:
+    name: Publish on PyPI
+    needs: [look, attest]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      actions: read # to fetch what was built
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 ci/tool.py uv
+      - run: gh run download "$GITHUB_RUN_ID" --name release --dir dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # With --check-url, identical files that were already published are skipped.
+      - run: uv publish --trusted-publishing always --check-url https://pypi.org/simple/ dist/*.whl dist/*.tar.gz
+        env:
+          UV_PREVIEW_FEATURES: pypi-attestations
+
+  github:
+    name: Publish on GitHub
+    needs: [look, attest, crates-io, pypi]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write # create the release
+      actions: read # to fetch what was built
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh run download "$GITHUB_RUN_ID" --name release --dir dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python3 ci/changelog.py "$GITHUB_REF_NAME" > notes.md
+      # Published releases are immutable, so files are added to a draft.
+      - run: |
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = true ]; then
+            gh release delete "$GITHUB_REF_NAME" --yes # left over from a failed run
+          fi
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md dist/*
+          gh release edit "$GITHUB_REF_NAME" --draft=false
+        env:
+          GH_TOKEN: ${{ github.token }}

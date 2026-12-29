@@ -1,0 +1,53 @@
+name: Bug report
+description: A call fails or doesn't behave as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never include a session, a password, or file names and contents of your photos.** Issues are public.
+        Check error messages and program output for account data too.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: Include the full error and the shortest program that reproduces it, ideally with `fake-icloud`.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pileus version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [Python, Rust]
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system, and Python or Rust version
+      placeholder: macOS 26, Python 3.14
+    validations:
+      required: true
+  - type: checkboxes
+    id: account
+    attributes:
+      label: Your account
+      description: Only if relevant. You can leave this empty.
+      options:
+        - label: Shared Library
+        - label: Advanced Data Protection
+        - label: Security key
+  - type: checkboxes
+    id: nothing-private
+    attributes:
+      label: Privacy
+      options:
+        - label: This report contains no data from my account or anyone else's.
+          required: true

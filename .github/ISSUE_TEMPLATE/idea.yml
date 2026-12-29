@@ -1,0 +1,16 @@
+name: Feature request
+description: Something Pileus can't do yet
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you want to do?
+      description: Describe the task rather than a specific function. Can icloud.com do it in a browser?
+    validations:
+      required: true
+  - type: textarea
+    id: known
+    attributes:
+      label: What is known about Apple's API for this?
+      description: Links to other projects, or requests that a browser sends. **Don't include data from your account.**

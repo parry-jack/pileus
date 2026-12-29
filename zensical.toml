@@ -1,0 +1,90 @@
+# The documentation, built into site/ by `ci/site.sh`. Options: https://zensical.org/docs.
+
+[project]
+site_name = "Pileus"
+site_url = "https://parry-jack.github.io/pileus/"
+site_description = "A client for iCloud Photos, for Python and Rust"
+copyright = "Copyright 2026 The Pileus authors. Not affiliated with or endorsed by Apple Inc. iCloud and iCloud Photos are trademarks of Apple Inc."
+repo_url = "https://github.com/parry-jack/pileus"
+repo_name = "parry-jack/pileus"
+nav = [
+  { "Home" = "index.md" },
+  { "Before you use it" = "before.md" },
+  { "Guide" = [
+    { "Sign in" = "sign-in.md" },
+    { "Mirror a library" = "mirror.md" },
+    { "Upload" = "upload.md" },
+    { "Albums, favorites and captions" = "albums.md" },
+    { "Errors" = "errors.md" },
+    { "Threads and asyncio" = "threads.md" },
+    { "Test your program" = "testing.md" },
+    { "The simulated iCloud" = "fake-icloud.md" },
+  ] },
+  { "Python reference" = "reference.md" },
+  { "Rust" = "rust.md" },
+  { "Project" = [
+    { "Changelog" = "changelog.md" },
+    { "Security" = "security.md" },
+    { "Tests and coverage" = "tests.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+# Use system fonts. Pages may only load resources from this site, which `ci/pages.py` checks.
+font = false
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+admonition = {}
+tables = {}
+toc.permalink = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.superfences = {}
+# Includes the Rust examples, which run as tests.
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true
+pymdownx.snippets.restrict_base_path = true
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["bindings/python/python"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+members_order = "source"
+filters = ["!^_"]
+show_if_no_docstring = true
+merge_init_into_class = true
+show_bases = false
+show_source = false
+show_signature_annotations = true
+separate_signature = true
+signature_crossrefs = true
+heading_level = 3
+show_root_full_path = false
+show_root_heading = true
+show_symbol_type_toc = false
