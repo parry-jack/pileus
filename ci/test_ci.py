@@ -174,6 +174,14 @@ class Packages(unittest.TestCase):
             self.assertEqual(len(packages.problems("p.tar.gz", {**good, name: b""})), 1, name)
         self.assertEqual(len(packages.problems("p.tar.gz", {})), 7)
 
+    def test_the_unwinder(self) -> None:
+        def found(name: str, library: bytes) -> bool:
+            return any("unwinder" in problem for problem in packages.problems(name, {"pileus/_core.abi3.so": library}))
+
+        self.assertTrue(found("p-manylinux_2_28_x86_64.whl", b"\0libc.so.6\0"))
+        self.assertFalse(found("p-manylinux_2_28_x86_64.whl", b"\0libc.so.6\0libgcc_s.so.1\0"))
+        self.assertFalse(found("p-macosx_11_0_arm64.whl", b""))
+
     def test_every_system(self) -> None:
         names = ["pileus-1.0.0.crate", "pileus-1.0.0.tar.gz", "pileus-1.0.0-cp312-abi3-win_amd64.whl"]
         self.assertEqual(packages.missing(names, "1.0.0", every_system=False), [])

@@ -196,13 +196,17 @@ jobs:
           retention-days: 30
 
   packages:
-    name: Packages
+    name: Packages on ${{ matrix.on }}
     needs: changes
     if: contains(needs.changes.outputs.jobs, ',packages,')
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.on }}
     timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [ubuntu-26.04, ubuntu-26.04-arm]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -212,6 +216,7 @@ jobs:
       - run: ci/build.sh licences
       - run: ci/build.sh wheel dist
       - run: python3 ci/packages.py dist
+      - run: ci/test-wheel.sh dist 3.12
 
   semver:
     name: Semantic versioning

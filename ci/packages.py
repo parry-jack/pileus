@@ -64,6 +64,9 @@ def problems(name: str, files: dict[str, bytes]) -> list[str]:
         folders = sorted({match.decode(errors="replace") for match in FOLDERS.findall(content)})
         if folders:
             found.append(f"{file} contains the path {', '.join(folders)}")
+        # Without it, Python 3.12 can crash at exit. See `ci/build.sh`.
+        if "manylinux" in name and file.endswith(".so") and b"\0libgcc_s.so.1\0" not in content:
+            found.append(f"{file} doesn't use the system's stack unwinder")
     return [f"{name}: {problem}" for problem in found]
 
 

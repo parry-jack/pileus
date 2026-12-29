@@ -270,8 +270,10 @@ def test_fork_in_a_callback(fake, program):
 def test_the_end_of_the_interpreter(fake, program, daemon):
     fake.photo("a.JPG", BIG)
     fake.switch(download_fault="stalls")
-    fake.stall("records/lookup")
-    process = program(f"""
+    # A crash while daemon threads end doesn't happen every time.
+    count = 10 if daemon else 1
+    fake.stall("records/lookup", count)
+    code = f"""
         def work(call):
             try: call()
             except RuntimeError: pass
@@ -282,10 +284,11 @@ def test_the_end_of_the_interpreter(fake, program, daemon):
         # Python waits for non-daemon threads, so their calls must be ended.
         if not {daemon}: icloud.close()
         say("end")
-    """)
+    """
     start = time.monotonic()
-    assert finish(process) == (0, ["end"], "")
-    assert time.monotonic() - start < 5
+    processes = [program(code) for _ in range(count)]
+    assert [finish(process) for process in processes] == [(0, ["end"], "")] * count
+    assert time.monotonic() - start < 10
 
 
 def test_asyncio(fake, icloud, personal, tmp_path):
