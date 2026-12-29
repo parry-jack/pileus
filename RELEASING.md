@@ -39,9 +39,8 @@ If the repository moves to another account, `git grep -l parry-jack` lists the f
 6. On PyPI, add a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/): project `pileus`,
    owner `parry-jack`, repository `pileus`, workflow `release.yml`, environment `release`. It expires after 30 days and doesn't reserve the
    name, so add it shortly before the release.
-7. Remove `publish = false` from `Cargo.toml` and "Private :: Do Not Upload" from `bindings/python/pyproject.toml`. Add `publish = false` to
-   `crates/fake-icloud/Cargo.toml`.
-8. crates.io only accepts trusted publishing for existing crates. Publish the first version by hand with `cargo publish -p pileus` from the
-   tagged commit, using a token limited to publishing new crates, and revoke it afterwards. Then configure
-   [trusted publishing](https://crates.io/docs/trusted-publishing) with the same names as on PyPI, disable publishing with tokens, and run the
-   workflow for the same tag. It skips the crate and publishes the rest.
+7. crates.io only accepts trusted publishing for existing crates. For the first version, push the tag and wait until the workflow asks for
+   approval. Then publish the crate by hand with `cargo publish -p pileus --locked` from the tagged commit, using a token limited to
+   publishing new crates, and revoke it afterwards. Configure [trusted publishing](https://crates.io/docs/trusted-publishing) with the same
+   names as on PyPI, disable publishing with tokens, and approve the workflow. It skips the crate if it is identical to the tested one, and
+   publishes the rest.

@@ -13,9 +13,7 @@ authors = [{ name = "The Pileus authors" }]
 license-files = ["COPYING", "COPYING.LESSER", "THIRD_PARTY.md", "licenses/*.txt"]
 dynamic = ["version"]
 keywords = ["icloud", "photos", "raw", "backup"]
-# PyPI rejects packages with "Private :: Do Not Upload". Remove it for the first release, see RELEASING.md.
 classifiers = [
-    "Private :: Do Not Upload",
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Operating System :: MacOS",
