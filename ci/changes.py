@@ -57,6 +57,7 @@ AFFECTED: list[tuple[str, set[str]]] = [
     ("ci/site.sh", {"site"}),
     ("ci/build.sh", {"packages"}),
     ("ci/packages.py", {"style", "packages"}),
+    ("ci/test-wheel.sh", {"packages"}),
     ("ci/semver.sh", {"semver"}),
     ("ci/title.py", {"style", "semver"}),
     ("ci/*.py", {"style"}),

@@ -5,6 +5,8 @@ Python package share a version.
 
 ## Unreleased
 
+First published version.
+
 ## 0.1.0 - 2026-12-29
 
-First version.
+Not published. Its Python package for Linux could crash Python 3.12 at exit.

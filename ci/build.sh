@@ -44,8 +44,18 @@ wheel)
   done
   export RUSTFLAGS="${RUSTFLAGS:-} $remap"
   flags=()
-  # Zig links against an older glibc, so the wheel also runs on older systems.
-  if [ "$(uname -s)" = Linux ]; then flags=(--zig --compatibility manylinux_2_28); fi
+  if [ "$(uname -s)" = Linux ]; then
+    # Zig links against an older glibc, so the wheel also runs on older systems.
+    flags=(--zig --compatibility manylinux_2_28)
+    # Zig's own stack unwinder doesn't work with glibc's: Python 3.12 would crash when it exits while other threads are
+    # in calls. Use the system's unwinder. Zig ignores -lgcc_s, so pass the path.
+    unwinder=$(cc -print-file-name=libgcc_s.so.1)
+    if [ ! -f "$unwinder" ]; then
+      echo "libgcc_s.so.1 not found" >&2
+      exit 1
+    fi
+    RUSTFLAGS="$RUSTFLAGS -C link-arg=$unwinder"
+  fi
   tool maturin build --release --locked --manifest-path bindings/python/Cargo.toml --out "$out" ${flags[@]+"${flags[@]}"}
   ;;
 *)

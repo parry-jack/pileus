@@ -7,6 +7,7 @@ uv 0.14.0 darwin-x86_64 07fdb9ee2c47f75a690aa112499a47795d16f4d4c6003e1fb039d129
 uv 0.14.0 windows-x86_64 4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip
 cargo-deny 0.22.3 linux-x86_64 f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz
 cargo-about 0.9.3 linux-x86_64 3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4 https://github.com/EmbarkStudios/cargo-about/releases/download/0.9.3/cargo-about-0.9.3-x86_64-unknown-linux-musl.tar.gz
+cargo-about 0.9.3 linux-aarch64 eb4d9ff6ebd2518152a8308729431a04b3836e71d2bd5ead7aea69f91a71162e https://github.com/EmbarkStudios/cargo-about/releases/download/0.9.3/cargo-about-0.9.3-aarch64-unknown-linux-musl.tar.gz
 cargo-llvm-cov 0.9.4 linux-x86_64 d01fe75620737e7319bedcee93cd3a44d312ed0c0702cff6d4ea3e1a1f98b482 https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.4/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz
 cargo-semver-checks 0.52.0 linux-x86_64 3240d156a489369b42e17dddced9cb4bb3e976dc4a84ab1d93e46e47115e0e4b https://github.com/obi1kenobi/cargo-semver-checks/releases/download/v0.52.0/cargo-semver-checks-x86_64-unknown-linux-gnu.tar.gz
 git-cliff 2.14.2 linux-x86_64 24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4 https://github.com/orhun/git-cliff/releases/download/v2.14.2/git-cliff-2.14.2-x86_64-unknown-linux-gnu.tar.gz
